@@ -17,7 +17,7 @@ export default function Avatar({
   tamanho?: number;
   className?: string;
 }) {
-  const estilo = { width: tamanho, height: tamanho, fontSize: tamanho * 0.4, background: "var(--accent)" };
+  const estilo = { width: tamanho, height: tamanho, fontSize: tamanho * 0.4, background: "linear-gradient(135deg, #143F8C, #4FA3F7)" };
 
   return (
     <div

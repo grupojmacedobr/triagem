@@ -19,7 +19,11 @@ export const CONCEITOS: string[][] = [
   ["sem imagem", "tela preta", "sem video", "nao aparece imagem", "sem tela", "nao da imagem"],
   ["imagem escura", "imagem muito escura", "tela escura", "escura", "escurecida", "pouco brilho", "brilho baixo", "imagem fraca"],
   ["nao liga", "nao acende", "nao ligando", "morto", "morta", "sem energia", "nao da sinal de vida"],
-  ["liga e desliga", "liga desliga", "ligando e desligando", "reinicia", "reiniciando", "desliga sozinh", "reboot"],
+  // aparelho que DESLIGA/REINICIA sozinho (defeito de funcionamento)
+  // obs.: "liga desliga" (sem o "e") saiu daqui: no GSPN quase sempre é o BOTÃO liga/desliga (conceito abaixo)
+  ["desliga sozinh", "desligando sozinh", "desligou sozinh", "apaga sozinh", "liga e desliga", "ligando e desligando", "desliga durante", "desliga no meio", "para no meio", "reinicia", "reiniciando", "reboot"],
+  // BOTÃO liga/desliga (peça física: afundou, quebrou, não responde)
+  ["botao liga e desliga", "botao de liga e desliga", "botao liga desliga", "botao de liga desliga", "botao liga", "botao de liga", "botao ligar", "botao power", "tecla liga", "tecla power", "botao on"],
   ["linha", "linhas", "listra", "faixa", "risco"],
   ["mancha", "sombra", "manchas", "vazamento de luz", "clarao"],
   ["sem som", "sem audio", "nao sai som", "audio baixo", "som baixo"],
@@ -322,6 +326,8 @@ export function analisar(
   modelo: string,
   excluirOs?: string,
   categoria = "",
+  /** defeito padrão (código IRIS) escolhido no cartão da triagem guiada: entra sempre */
+  irisForcado = "",
 ): ResultadoTriagem {
   const termos = termosDeBusca(todosTermos);
   const info = resposta.pecas_info || {};
@@ -371,6 +377,10 @@ export function analisar(
     .filter(([, n], i) => n / Math.max(1, baseIris) >= (i === 0 ? MIN_PARTE_IRIS * 3 : MIN_PARTE_IRIS * 2.5))
     .slice(0, 3);
   const setIris = new Set(codigosIris.map(([c]) => c));
+  if (irisForcado && !setIris.has(irisForcado)) {
+    setIris.add(irisForcado);
+    codigosIris.unshift([irisForcado, contIris.get(irisForcado) || 0]);
+  }
 
   // 3) completa modelo / família / série com TODAS as OS do mesmo defeito padrão
   for (const nv of ["modelo", "familia", "serie"] as const) {

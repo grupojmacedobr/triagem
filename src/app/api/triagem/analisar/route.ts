@@ -29,6 +29,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Marque pelo menos uma opção de garantia (LP ou OW)." }, { status: 400 });
   }
   const filtroGarantia = garantias.length === 1 ? garantias : null;
+  // triagem guiada: defeito escolhido no cartão (código IRIS da coluna AY)
+  const sintoma = String(body?.sintoma || "").trim().toUpperCase();
+  const irisForcado = /^[A-Z0-9]{2,4}$/.test(sintoma) ? sintoma : "";
 
   if (!defeito) return NextResponse.json({ error: "Descreva o defeito." }, { status: 400 });
   if (categorias.length === 0) {
@@ -59,7 +62,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const resultado = analisar(data as RespostaBanco, termos, modelo, undefined, categorias.length === 1 ? categorias[0] : "");
+  const resultado = analisar(data as RespostaBanco, termos, modelo, undefined, categorias.length === 1 ? categorias[0] : "", irisForcado);
 
   // nomes dos defeitos padrão (IRIS) e guia do triador
   const codigos = Array.from(new Set([...resultado.defeito.codigos.map((c) => c.codigo), ...resultado.perfil.map((p) => p.codigo)])).filter(Boolean);

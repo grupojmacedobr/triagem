@@ -11,7 +11,7 @@ type SugestaoDefeito = { texto: string; qtd: number };
 const ORIGEM: Record<PecaSugerida["origem"], { rotulo: string; cor: string; dica: string }> = {
   "defeito-modelo": { rotulo: "Modelo", cor: "#22c55e", dica: "Usada neste mesmo modelo com defeito parecido" },
   "defeito-familia": { rotulo: "Família", cor: "#3b82f6", dica: "Usada em modelos da mesma família com defeito parecido" },
-  "tipo-provavel": { rotulo: "Tipo provável", cor: "#f59e0b", dica: "Tipo de peça comum para esse defeito; código mais usado neste modelo/família" },
+  "tipo-provavel": { rotulo: "Tipo provável", cor: "#f59e0b", dica: "Tipo de peça comum para esse defeito em OS parecidas (podem ser de outros modelos). O código mostrado é o mais usado deste tipo neste modelo/família — confirme no diagnóstico." },
 };
 
 const cartao = { background: "var(--surface)", borderColor: "var(--line)" } as const;
@@ -444,7 +444,7 @@ const CONFIANCA: Record<Confianca, { rotulo: string; cor: string; fundo: string;
 /** Abre a janela com as OS da base GSPN. */
 type AbrirOS = (titulo: string, ids: string[]) => void;
 
-function Resultado({ r, copiar, copiado }: { r: ResultadoTriagem; copiar: (t: string) => void; copiado: string | null }) {
+export function Resultado({ r, copiar, copiado }: { r: ResultadoTriagem; copiar: (t: string) => void; copiado: string | null }) {
   const [janela, setJanela] = useState<{ titulo: string; ids: string[] } | null>(null);
   const abrir: AbrirOS = (titulo, ids) => ids.length && setJanela({ titulo, ids });
   const nada = !r.nivelBase || r.baseOs === 0;
@@ -532,7 +532,14 @@ function Resultado({ r, copiar, copiado }: { r: ResultadoTriagem; copiar: (t: st
                           key={l.p.codigo + i}
                           className="border-t cursor-pointer hover:bg-[var(--surface2)]"
                           style={{ borderColor: "var(--line)" }}
-                          onClick={() => abrir(`${l.p.nome} (${l.p.codigo})`, l.p.ids)}
+                          onClick={() =>
+                            abrir(
+                              l.p.origem === "tipo-provavel"
+                                ? `${l.p.tipo} · OS parecidas que trocaram este TIPO de peça (o código ${l.p.codigo} é o mais usado neste modelo/família)`
+                                : `${l.p.nome} (${l.p.codigo})`,
+                              l.p.ids,
+                            )
+                          }
                         >
                           <td className="px-4 py-3 font-semibold" style={{ color: i < 3 ? "var(--accent2)" : "var(--muted)" }}>
                             {i + 1}

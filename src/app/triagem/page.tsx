@@ -1,5 +1,5 @@
 import AppShell from "@/components/AppShell";
-import TriagemPainel from "@/components/TriagemPainel";
+import TriagemGuiada from "@/components/TriagemGuiada";
 import { carregarPerfil } from "@/lib/perfil";
 import { createClient } from "@/lib/supabase/server";
 import { CATEGORIAS } from "@/lib/gspn";
@@ -12,7 +12,7 @@ export default async function TriagemPage() {
   const lista = data && data.length ? data : CATEGORIAS;
   return (
     <AppShell titulo="Triagem" perfil={perfil}>
-      <TriagemPainel listaCategorias={lista} />
+      <TriagemGuiada listaCategorias={lista} />
     </AppShell>
   );
 }

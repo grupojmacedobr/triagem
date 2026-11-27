@@ -8,12 +8,15 @@ body {
 }
 
 body {
-  @apply bg-tri-bg text-tri-silver font-sans;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
 }
 
 /*
   Cores da área interna do sistema (menu, topo, telas).
-  TEMA AZUL (padrão) — mesmo azul-escuro da tela de login.
+  27/11/2026: o sistema SEMPRE abre no TEMA CLARO (mesmo padrão do Smart J.Macedo / Inventário).
+  O tema AZUL (escuro) continua no botão sol/lua, só para aquela visita.
 */
 :root {
   --canvas: #0a1830;
@@ -27,17 +30,33 @@ body {
   --accent: #2f6fed;
   --accent2: #5aa9ff;
   --accent-glow: rgba(90, 169, 255, 0.25);
+
+  /* cores fixas do padrão J.Macedo */
+  --ok: #3fa796;
+  --ok-texto: #1f7a6c;
+  --ok-fundo: rgba(63, 167, 150, 0.14);
+  --aviso: #f59e0b;
+  --aviso-texto: #b45309;
+  --aviso-fundo: #fef3c7;
+  --perigo: #e1614f;
 }
 
-/* TEMA CLARO — tons de cinza com o azul J.Macedo nos destaques */
+/* TEMA CLARO (padrão) — igual ao Smart J.Macedo */
 html.light {
-  --canvas: #eef2f7;
+  --canvas: #f4f6f9;
   --surface: #ffffff;
-  --surface2: #e6ebf3;
-  --ink: #16233d;
-  --muted: #5c6b85;
-  --line: #d3dae6;
-  --accent-glow: rgba(47, 111, 237, 0.18);
+  --surface2: #eef2f7;
+  --ink: #14181f;
+  --muted: #6b7482;
+  --line: #e2e6ec;
+  --accent: #1e5bc6;
+  --accent2: #143f8c;
+  --accent-glow: rgba(30, 91, 198, 0.16);
+}
+html:not(.light) {
+  --ok-texto: #6ee7b7;
+  --aviso-texto: #fbbf24;
+  --aviso-fundo: rgba(251, 191, 36, 0.12);
 }
 
 input[type="date"] {
@@ -47,9 +66,66 @@ html.light input[type="date"] {
   color-scheme: light;
 }
 
+.fonte-mono {
+  font-family: "JetBrains Mono", Consolas, monospace;
+}
+
 /* autopreenchimento do Chrome na tela de login (sempre escura) */
 .login-escuro input:-webkit-autofill {
   -webkit-box-shadow: 0 0 0px 1000px #0f2242 inset;
   -webkit-text-fill-color: #e7edf7;
   caret-color: #e7edf7;
+}
+
+/* ================= Animações da Triagem (ícones e cartões) ================= */
+@keyframes tg-surge { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes tg-enche { from { width: 0; } }
+@keyframes tg-gira { to { transform: rotate(360deg); } }
+@keyframes tg-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes tg-pulsa { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes tg-led { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes tg-varre { 0% { transform: translateY(-2px); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
+@keyframes tg-pisca-tela { 0%, 100% { opacity: 0.15; } 8% { opacity: 0.9; } 12% { opacity: 0.15; } 60% { opacity: 0.15; } 64% { opacity: 0.7; } 68% { opacity: 0.15; } }
+@keyframes tg-linhas { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+@keyframes tg-onda { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tg-feixe { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
+@keyframes tg-desenha { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+@keyframes tg-brilho { 0%, 100% { box-shadow: 0 0 0 0 rgba(63, 167, 150, 0), 0 14px 40px rgba(20, 63, 140, 0.1); } 50% { box-shadow: 0 0 0 7px rgba(63, 167, 150, 0.16), 0 14px 40px rgba(20, 63, 140, 0.1); } }
+@keyframes tg-onda-card { 0% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(420%) skewX(-18deg); } }
+@keyframes tg-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes tg-tremer { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+@keyframes tg-gota { 0%, 100% { transform: translateY(-1px); } 50% { transform: translateY(2px); } }
+@keyframes tg-balanca { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@keyframes tg-carrega { 0% { width: 2px; } 100% { width: 13px; } }
+
+.tg-surge { animation: tg-surge 0.45s ease-out both; }
+.tg-surge2 { animation: tg-surge 0.45s ease-out 0.1s both; }
+.tg-surge3 { animation: tg-surge 0.45s ease-out 0.2s both; }
+.tg-enche { animation: tg-enche 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tg-gira { animation: tg-gira 3.2s linear infinite; transform-origin: center; transform-box: fill-box; }
+.tg-gira-lento { animation: tg-gira 10s linear infinite; transform-origin: center; transform-box: fill-box; }
+.tg-ponteiro { animation: tg-gira 4s linear infinite; transform-origin: 12px 12px; }
+.tg-flutua { animation: tg-flutua 2.2s ease-in-out infinite; }
+.tg-pulsa { animation: tg-pulsa 1.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.tg-led { animation: tg-led 1.1s ease-in-out infinite; }
+.tg-varre { animation: tg-varre 1.8s ease-in-out infinite; }
+.tg-pisca-tela { animation: tg-pisca-tela 2.6s linear infinite; }
+.tg-linhas { animation: tg-linhas 1.4s ease-in-out infinite; }
+.tg-onda { animation: tg-onda 1.6s ease-out infinite; }
+.tg-onda2 { animation: tg-onda 1.6s ease-out 0.5s infinite; }
+.tg-feixe { animation: tg-feixe 1.4s ease-in-out infinite; }
+.tg-desenha { stroke-dasharray: 30; animation: tg-desenha 0.8s ease-out 0.3s both; }
+.tg-brilho { animation: tg-brilho 2.8s ease-in-out infinite; }
+.tg-pop { animation: tg-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.tg-onda-card { animation: tg-onda-card 3.8s ease-in-out infinite; }
+.tg-tremer { animation: tg-tremer 0.25s linear infinite; }
+.tg-gota { animation: tg-gota 1.4s ease-in-out infinite; }
+.tg-balanca { animation: tg-balanca 2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.tg-carrega { animation: tg-carrega 1.8s ease-in-out infinite alternate; }
+.tg-cartao { transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+.tg-cartao:hover { transform: translateY(-4px); border-color: var(--accent) !important; box-shadow: 0 14px 32px rgba(30, 91, 198, 0.16); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tg-gira, .tg-gira-lento, .tg-ponteiro, .tg-flutua, .tg-pulsa, .tg-led, .tg-varre, .tg-pisca-tela, .tg-linhas,
+  .tg-onda, .tg-onda2, .tg-feixe, .tg-brilho, .tg-onda-card, .tg-tremer, .tg-gota, .tg-balanca, .tg-carrega { animation: none; }
 }

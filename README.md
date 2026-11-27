@@ -52,13 +52,24 @@ Variáveis na Vercel (projeto triagem):
 - `CRON_SECRET` = senha da atualização diária (gerar com `GERAR SENHA CRON.bat`)
 - (opcional) `INVENTARIO_BASE_OS_URL` se o endereço do Inventário mudar
 
+## Triagem guiada (27/11/2026, SQL 09)
+Tela **Triagem** em 4 passos, para quem não é técnico: **Aparelho** (categoria automática pelo modelo) → **Defeito**
+(cartões com os defeitos mais comuns do modelo, pelo código IRIS, ou texto livre) → **Confirmar** (perguntas Sim/Não da
+tabela `perguntas_triagem`, que podem mudar a peça) → **Peça** (cartão "USE ESTA PEÇA", pedir junto, se não resolver,
+como confirmar, de onde vem a resposta, vincular à OS). "Modo aprender" mostra dicas. A tela antiga fica em
+`/triagem/avancada` e dentro de "Detalhes técnicos".
+- Visual: sempre abre no tema CLARO, padrão Smart J.Macedo (menu azul + logo `public/logos/grupo-jmacedo.png`).
+- Ícones animados: `src/components/IconesTriagem.tsx` (animações `tg-*` em `globals.css`).
+- Perguntas: editar no Supabase (Table Editor > `perguntas_triagem`); `favorece_sim`/`favorece_nao` = tipo de peça.
+- Acerto real: `triagem_registros` + view `triagem_acerto` (a OS fechada usou a peça sugerida?).
+
 ## Estrutura
 ```
 src/app/            páginas (login, dashboard, usuarios, trocar-senha) e APIs
 src/components/     peças da tela (menu, logo, formulários, popups)
 src/lib/            regras (cargos, cores, conexão com Supabase)
 src/middleware.ts   "porteiro": exige login e troca de senha
-supabase/           SQLs para rodar no Supabase (SQL Editor), em ordem: 01, 02, 03, 04, 05, 06, 07, 08
+supabase/           SQLs para rodar no Supabase (SQL Editor), em ordem: 01, 02, 03, 04, 05, 06, 07, 08, 09
 public/             imagens (logo do login, ícone)
 ```
 

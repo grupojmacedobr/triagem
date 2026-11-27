@@ -212,6 +212,7 @@ export async function sincronizarPasso(
       }
 
       const colunas = await colunasDaUnidade(u.unidade_id);
+      let nomeGravado = false;
 
       // ---- páginas ----
       while (resta() > FOLGA_MS) {
@@ -234,6 +235,16 @@ export async function sincronizarPasso(
           if (reg) porOs.set(reg.os, reg);
         }
         const registros = [...porOs.values()];
+        // nome amigável da unidade (o GSPN traz a razão social) — SQL 09; sem a tabela, só ignora
+        if (!nomeGravado && registros.length) {
+          const cont = new Map<string, number>();
+          for (const x of registros) if (x.asc_code) cont.set(x.asc_code, (cont.get(x.asc_code) || 0) + 1);
+          const asc = [...cont.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+          if (asc) {
+            await admin.from("gspn_unidades_nome").upsert({ asc_code: asc, nome: u.nome, atualizado_em: new Date().toISOString() }, { onConflict: "asc_code" });
+            nomeGravado = true;
+          }
+        }
         for (let i = 0; i < registros.length; i += GRUPO_GRAVACAO) {
           const c = await gravarRegistros(admin, registros.slice(i, i + GRUPO_GRAVACAO), st.importacao_id);
           st.novos += c.novos;

@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { CHAVE_TEMA } from "@/lib/cor";
 
-/** Alterna entre o tema AZUL (escuro) e o tema CLARO (cinza + azul). */
-export default function BotaoTema({ comTexto = false }: { comTexto?: boolean }) {
-  const [claro, setClaro] = useState(false);
+/**
+ * Alterna entre o tema CLARO (padrão) e o tema AZUL (escuro).
+ * 27/11/2026: a escolha NÃO fica guardada — toda vez que o sistema abre, começa no claro.
+ */
+export default function BotaoTema({ comTexto = false, naBarra = false }: { comTexto?: boolean; naBarra?: boolean }) {
+  const [claro, setClaro] = useState(true);
 
   useEffect(() => {
     setClaro(document.documentElement.classList.contains("light"));
@@ -16,11 +18,6 @@ export default function BotaoTema({ comTexto = false }: { comTexto?: boolean }) 
     const novo = !claro;
     setClaro(novo);
     document.documentElement.classList.toggle("light", novo);
-    try {
-      localStorage.setItem(CHAVE_TEMA, novo ? "light" : "dark");
-    } catch {
-      // sem localStorage, só não lembra a escolha
-    }
   }
 
   const rotulo = claro ? "Tema azul" : "Tema claro";
@@ -30,8 +27,8 @@ export default function BotaoTema({ comTexto = false }: { comTexto?: boolean }) 
       <button
         type="button"
         onClick={alternar}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition hover:bg-[var(--surface2)]"
-        style={{ color: "var(--muted)" }}
+        className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition ${naBarra ? "text-white/70 hover:bg-white/10 hover:text-white" : "hover:bg-[var(--surface2)]"}`}
+        style={naBarra ? undefined : { color: "var(--muted)" }}
       >
         {claro ? <Moon size={17} /> : <Sun size={17} />}
         {rotulo}

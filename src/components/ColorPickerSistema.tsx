@@ -23,6 +23,14 @@ function aplicarCores(accent: string, accent2: string) {
   raiz.style.setProperty("--accent-glow", corParaGlow(accent2));
 }
 
+/** Volta para as cores padrão do tema (claro ou azul): tira as cores escolhidas. */
+function limparCores() {
+  const raiz = document.documentElement;
+  raiz.style.removeProperty("--accent");
+  raiz.style.removeProperty("--accent2");
+  raiz.style.removeProperty("--accent-glow");
+}
+
 function salvarPreferencia(accent: string, accent2: string, padrao: boolean) {
   try {
     localStorage.setItem(CHAVE_COR_ACCENT, accent);
@@ -81,7 +89,7 @@ export default function ColorPickerSistema() {
   function alternarPadrao(usarPadrao: boolean) {
     setPadraoJMacedo(usarPadrao);
     if (usarPadrao) {
-      aplicarCores(COR_PADRAO_ACCENT, COR_PADRAO_ACCENT2);
+      limparCores();
       salvarPreferencia(COR_PADRAO_ACCENT, COR_PADRAO_ACCENT2, true);
     } else {
       const accent = corPrincipal(hue, intensidade);
