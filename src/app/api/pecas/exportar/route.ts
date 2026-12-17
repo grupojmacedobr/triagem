@@ -1,32 +1,44 @@
 import { NextResponse } from "next/server";
 import { exigirPermissao } from "@/lib/api";
 import { podeConsultarPecas } from "@/lib/usuarios";
-import { CAMPOS_PECAS_MODELOS, completar, daUnidade, faltaSql10, MENSAGEM_SEM_SQL10 } from "@/lib/consultaPecas";
+import { completar, type LinhaPecaModelo } from "@/lib/consultaPecas";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-const POR_PAGINA = 4000;
+/** Tamanho de cada parte (o banco entrega num pacote só, sem o limite de 1.000 linhas). */
+const POR_PARTE = 5000;
 
-/** Base completa peça x modelo, em páginas (a tela junta tudo e gera o Excel). GET ?pagina=0&unidade= */
+/**
+ * Base peça x modelo em PARTES, com filtros (SQL 11). A tela chama parte por parte e junta tudo no Excel.
+ * GET ?offset=0&unidade=&categoria=&modelo=&codigo=&desde=aaaa-mm-dd&multi=1
+ * offset=-1 -> só conta (prévia de quantas linhas virão)
+ */
 export async function GET(request: Request) {
   const checagem = await exigirPermissao(podeConsultarPecas, "baixar a base de peças");
   if (!checagem.ok) return checagem.resposta;
   const { admin } = checagem;
 
-  const url = new URL(request.url);
-  const pagina = Math.max(0, Math.floor(Number(url.searchParams.get("pagina")) || 0));
-  const unidade = String(url.searchParams.get("unidade") || "").trim();
+  const u = new URL(request.url).searchParams;
+  const txt = (k: string, max = 60) => String(u.get(k) || "").trim().slice(0, max) || null;
+  const desde = /^\d{4}-\d{2}-\d{2}$/.test(String(u.get("desde") || "")) ? u.get("desde") : null;
+  const offset = Math.floor(Number(u.get("offset")) || 0);
 
-  const de = pagina * POR_PAGINA;
-  const { data, error, count } = await admin
-    .from("pecas_modelos")
-    .select(CAMPOS_PECAS_MODELOS, { count: pagina === 0 ? "exact" : undefined })
-    .order("codigo")
-    .order("modelo")
-    .range(de, de + POR_PAGINA - 1);
-  if (error) return NextResponse.json({ error: faltaSql10(error.message) ? MENSAGEM_SEM_SQL10 : error.message }, { status: 500 });
-
-  const linhas = (data ?? []).map(completar).filter((l) => daUnidade(l, unidade));
-  return NextResponse.json({ linhas, fim: (data ?? []).length < POR_PAGINA, total: count ?? null, porPagina: POR_PAGINA });
+  const { data, error } = await admin.rpc("exportar_pecas_modelos", {
+    p_unidade: txt("unidade", 120),
+    p_categoria: txt("categoria", 10),
+    p_modelo: txt("modelo")?.toUpperCase().replace(/[%_]/g, "") ?? null,
+    p_codigo: txt("codigo")?.toUpperCase().replace(/[%_]/g, "") ?? null,
+    p_desde: desde,
+    p_multi: u.get("multi") === "1",
+    p_offset: Math.max(0, offset),
+    p_limite: offset < 0 ? 0 : POR_PARTE,
+  });
+  if (error) {
+    const falta = /exportar_pecas_modelos|does not exist|PGRST202/i.test(error.message);
+    return NextResponse.json({ error: falta ? "Falta rodar o SQL 11 (supabase/11_exportar_pecas.sql) no Supabase." : error.message }, { status: 500 });
+  }
+  const pacote = (data || {}) as { total?: number; linhas?: (Omit<LinhaPecaModelo, "nome" | "tipo"> & { os_filtro: number })[] };
+  const linhas = (pacote.linhas ?? []).map((l) => ({ ...completar(l), os_filtro: l.os_filtro }));
+  return NextResponse.json({ total: Number(pacote.total) || 0, offset: Math.max(0, offset), porParte: POR_PARTE, linhas });
 }

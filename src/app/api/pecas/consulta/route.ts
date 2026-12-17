@@ -19,7 +19,12 @@ export async function GET(request: Request) {
   const { admin } = checagem;
 
   const url = new URL(request.url);
-  if (url.searchParams.get("unidades")) return NextResponse.json({ unidades: await listarUnidades(admin) });
+  if (url.searchParams.get("unidades")) {
+    // SQL 11: unidades e categorias que existem na base (com nº de linhas); sem ele, só as unidades
+    const { data } = await admin.rpc("filtros_pecas_modelos");
+    if (data) return NextResponse.json(data);
+    return NextResponse.json({ unidades: (await listarUnidades(admin)).map((nome) => ({ nome, linhas: null })), categorias: [], total: null });
+  }
 
   const modo = url.searchParams.get("modo") === "modelo" ? "modelo" : "peca";
   const q = String(url.searchParams.get("q") || "").trim().toUpperCase().replace(/[%_,()*\\]/g, "").slice(0, 60);

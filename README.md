@@ -67,7 +67,9 @@ como confirmar, de onde vem a resposta, vincular à OS). "Modo aprender" mostra 
 Menu **Consulta de Peças** (`/pecas`) — só **Gerente, Diretor e Administrador** (`podeConsultarPecas` em `src/lib/usuarios.ts`).
 - **Por part number:** em quais modelos a peça já foi usada (OS, unidades, último uso).
 - **Por modelo:** todas as peças já usadas no modelo e em quantos outros modelos cada uma serve.
-- Filtro por unidade e **Base completa (Excel)** (peça x modelo de todas as unidades).
+- **Gerar base em Excel** (SQL 11): filtros (unidade, categoria, modelo/part number que começa com, usada a partir de,
+  só peças em 2+ modelos), prévia de linhas, download em partes de 5.000 (o Supabase gratuito entrega no máx. 1.000 por consulta;
+  as funções devolvem um pacote só), barra de progresso e um único arquivo com 2 abas (Peças x Modelos / Peça e seus modelos).
 - Fonte: OS **reparadas** da Base GSPN (robô). É histórico de uso, não a tabela oficial de compatibilidade Samsung.
 - Banco: visão materializada `pecas_modelos`, refeita sozinha (`atualizar_pecas_modelos()`) depois de cada
   sincronização do robô e de cada importação de planilha. Só o servidor lê.
@@ -78,7 +80,7 @@ src/app/            páginas (login, dashboard, usuarios, trocar-senha) e APIs
 src/components/     peças da tela (menu, logo, formulários, popups)
 src/lib/            regras (cargos, cores, conexão com Supabase)
 src/middleware.ts   "porteiro": exige login e troca de senha
-supabase/           SQLs para rodar no Supabase (SQL Editor), em ordem: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10
+supabase/           SQLs para rodar no Supabase (SQL Editor), em ordem: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11
 public/             imagens (logo do login, ícone)
 ```
 
