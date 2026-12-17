@@ -180,6 +180,20 @@ export type KitPecas = {
   porTipo: boolean;
 };
 
+export type Solucao = {
+  /** peças a trocar (a 1ª é a principal); vazio = conserto sem troca de peça */
+  pecas: PecaKit[];
+  /** itens de consumo que costumam ir junto (fita adesiva, parafuso...) */
+  acompanham: PecaKit[];
+  /** só itens de consumo resolveram (ex.: tampa traseira colada de novo com a fita) */
+  soConsumo: boolean;
+  os: number; // OS parecidas que usaram a peça principal (ou que não trocaram peça)
+  percentual: number; // os / base
+  base: number;
+  nivel: NivelBusca | null;
+  ids: string[];
+};
+
 export type GuiaPeca = { o_que_e?: string | null; por_que?: string | null; como_confirmar?: string | null };
 
 export type ResultadoTriagem = {
@@ -214,6 +228,13 @@ export type ResultadoTriagem = {
   /** explicações do guia do triador por tipo de peça (preenchido no servidor) */
   guia?: Record<string, GuiaPeca>;
   garantias?: string[];
+  /**
+   * SOLUÇÕES pela FREQUÊNCIA DE CADA PEÇA (27/11/2026): a peça principal mais usada nas OS parecidas,
+   * com as peças que quase sempre vão junto e os itens de consumo (fita, parafuso).
+   * Diferente dos "kits" (combinação exata), aqui uma OS que trocou Open Cell + outra peça
+   * também conta para o Open Cell — é o número que o técnico espera ver.
+   */
+  solucoes: Solucao[];
   kits: KitPecas[];
   kitNivel: NivelBusca | null;
   kitBase: number;
@@ -225,6 +246,59 @@ const TIPOS_CONSUMO = GRUPOS_CONSUMO;
 const MIN_KIT = 3;
 const MIN_CONFIAVEL = 20;
 const MAX_IDS = 400;
+
+function montarSolucoes(base: Caso[], nivel: NivelBusca, peca: (c: string) => PecaOS): Solucao[] {
+  const kit = (p: PecaOS): PecaKit => ({ codigo: p.c, descricao: p.d, nome: p.n || p.t, tipo: p.t });
+  const usoPrincipal = new Map<string, string[]>(); // código -> OS
+  const junto = new Map<string, number>(); // "A|B" -> OS que usaram A e B
+  const semTroca: Caso[] = [];
+  for (const c of base) {
+    const cods = Array.from(new Set(c.pecas.map((p) => p.c)));
+    const principais = cods.filter((x) => !TIPOS_CONSUMO.has(peca(x).t));
+    if (!principais.length) semTroca.push(c);
+    for (const a of principais) {
+      const l = usoPrincipal.get(a) ?? [];
+      l.push(c.os);
+      usoPrincipal.set(a, l);
+      for (const b of cods) if (b !== a) junto.set(a + "|" + b, (junto.get(a + "|" + b) || 0) + 1);
+    }
+  }
+  const n = base.length;
+  const solucoes: Solucao[] = [];
+  const absorvidas = new Set<string>();
+  const ordem = Array.from(usoPrincipal.entries()).sort((a, b) => b[1].length - a[1].length);
+  for (const [cod, ids] of ordem) {
+    if (solucoes.length >= 6) break;
+    if (absorvidas.has(cod) || ids.length < 2) continue;
+    const qtd = ids.length;
+    const pecas = [kit(peca(cod))];
+    const acompanham: PecaKit[] = [];
+    for (const [outro, l] of ordem) {
+      if (outro === cod) continue;
+      const k = junto.get(cod + "|" + outro) || 0;
+      // vai junto em pelo menos metade das trocas (ex.: barra de LED esquerda + direita)
+      if (k >= Math.max(2, qtd * 0.5) && l.length <= qtd * 1.5) {
+        pecas.push(kit(peca(outro)));
+        absorvidas.add(outro);
+      }
+    }
+    const consumos = new Set<string>();
+    for (const c of base) if (c.pecas.some((p) => p.c === cod)) for (const p of c.pecas) if (TIPOS_CONSUMO.has(p.t)) consumos.add(p.c);
+    for (const cc of consumos) if ((junto.get(cod + "|" + cc) || 0) >= Math.max(2, qtd * 0.3)) acompanham.push(kit(peca(cc)));
+    solucoes.push({ pecas, acompanham, soConsumo: false, os: qtd, percentual: (100 * qtd) / n, base: n, nivel, ids: ids.slice(0, MAX_IDS) });
+  }
+  if (semTroca.length >= 2) {
+    // sem peça principal: se quase todas usaram o mesmo item de consumo (ex.: fita da tampa traseira), ele é a solução
+    const cont = new Map<string, number>();
+    for (const c of semTroca) for (const x of new Set(c.pecas.map((p) => p.c))) cont.set(x, (cont.get(x) || 0) + 1);
+    const consumo = Array.from(cont.entries()).filter(([, q]) => q >= semTroca.length * 0.4).sort((a, b) => b[1] - a[1]).map(([x]) => kit(peca(x)));
+    solucoes.push({
+      pecas: consumo, acompanham: [], soConsumo: consumo.length > 0, os: semTroca.length, percentual: (100 * semTroca.length) / n, base: n, nivel,
+      ids: semTroca.map((c) => c.os).slice(0, MAX_IDS),
+    });
+  }
+  return solucoes.sort((a, b) => b.os - a.os);
+}
 
 function montarKits(casos: Caso[], porTipo: boolean, limite = 5): KitPecas[] {
   const grupos = new Map<string, { pecas: PecaKit[]; os: string[]; consumo: Map<string, { p: PecaOS; n: number }> }>();
@@ -552,6 +626,9 @@ export function analisar(
   const kitNivel = kits.length ? nivelBase : null;
   const kitBase = kits.length ? base.length : 0;
 
+  // 8b) soluções pela frequência de cada peça (ver tipo Solucao)
+  const solucoes = nivelBase && !porTipoBase && base.length >= MIN_KIT ? montarSolucoes(base, nivelBase, peca) : [];
+
   // 9) evidência na categoria (mesmo defeito): % que usou cada tipo de peça
   const refEv = casados.categoria.length >= MIN_CONFIAVEL ? casados.categoria : casados[refIris];
   const porGrupo: Record<string, number> = {};
@@ -622,6 +699,7 @@ export function analisar(
     kits,
     kitNivel,
     kitBase,
+    solucoes,
     exemplos,
   };
 }

@@ -168,6 +168,7 @@ export async function sincronizarPasso(
 
   const lista = await listarUnidadesRobo();
   const estados = await lerEstados(admin);
+  let houveMudanca = false;
 
   for (const u of lista) {
     if (resta() < FOLGA_MS) break;
@@ -257,6 +258,7 @@ export async function sincronizarPasso(
         st.paginas = Number(r?.paginas) || 1;
 
         if (st.pagina >= st.paginas) {
+          if (st.novos + st.atualizados > 0) houveMudanca = true;
           await concluirUnidade(admin, st, r?.base_atualizada_em ?? u.base_atualizada_em, mensagens);
           break;
         }
@@ -276,6 +278,9 @@ export async function sincronizarPasso(
     }
     estados.set(u.unidade_id, st as EstadoSinc);
   }
+
+  // Consulta de Peças (SQL 10): refaz a base peça x modelo se entrou OS nova ou mudou alguma
+  if (houveMudanca) await admin.rpc("atualizar_pecas_modelos").then(() => null, () => null);
 
   const unidades = lista.map((u) => {
     const estado = estados.get(u.unidade_id) ?? null;

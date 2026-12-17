@@ -22,3 +22,12 @@ export function podeImportarBase(perfil: { cargo: string; is_master: boolean } |
   if (perfil.is_master) return true;
   return (CARGOS_IMPORTAR_BASE as readonly string[]).includes(perfil.cargo);
 }
+
+/** Consulta de Peças (part number x modelos): gerentes das operações. */
+export const CARGOS_CONSULTA_PECAS = ["Administrador", "Diretor", "Gerente"] as const;
+
+export function podeConsultarPecas(perfil: { cargo: string; is_master: boolean } | null): boolean {
+  if (!perfil) return false;
+  if (perfil.is_master) return true;
+  return (CARGOS_CONSULTA_PECAS as readonly string[]).includes(perfil.cargo);
+}

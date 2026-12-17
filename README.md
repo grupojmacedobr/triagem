@@ -63,13 +63,22 @@ como confirmar, de onde vem a resposta, vincular à OS). "Modo aprender" mostra 
 - Perguntas: editar no Supabase (Table Editor > `perguntas_triagem`); `favorece_sim`/`favorece_nao` = tipo de peça.
 - Acerto real: `triagem_registros` + view `triagem_acerto` (a OS fechada usou a peça sugerida?).
 
+## Consulta de Peças (17/12/2026, SQL 10)
+Menu **Consulta de Peças** (`/pecas`) — só **Gerente, Diretor e Administrador** (`podeConsultarPecas` em `src/lib/usuarios.ts`).
+- **Por part number:** em quais modelos a peça já foi usada (OS, unidades, último uso).
+- **Por modelo:** todas as peças já usadas no modelo e em quantos outros modelos cada uma serve.
+- Filtro por unidade e **Base completa (Excel)** (peça x modelo de todas as unidades).
+- Fonte: OS **reparadas** da Base GSPN (robô). É histórico de uso, não a tabela oficial de compatibilidade Samsung.
+- Banco: visão materializada `pecas_modelos`, refeita sozinha (`atualizar_pecas_modelos()`) depois de cada
+  sincronização do robô e de cada importação de planilha. Só o servidor lê.
+
 ## Estrutura
 ```
 src/app/            páginas (login, dashboard, usuarios, trocar-senha) e APIs
 src/components/     peças da tela (menu, logo, formulários, popups)
 src/lib/            regras (cargos, cores, conexão com Supabase)
 src/middleware.ts   "porteiro": exige login e troca de senha
-supabase/           SQLs para rodar no Supabase (SQL Editor), em ordem: 01, 02, 03, 04, 05, 06, 07, 08, 09
+supabase/           SQLs para rodar no Supabase (SQL Editor), em ordem: 01, 02, 03, 04, 05, 06, 07, 08, 09, 10
 public/             imagens (logo do login, ícone)
 ```
 

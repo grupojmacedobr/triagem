@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { Resultado as DetalhesTecnicos } from "@/components/TriagemPainel";
 import { Ico, iconeCategoria, iconeDefeito, iconePeca } from "@/components/IconesTriagem";
-import type { KitPecas, NivelBusca, PecaKit, ResultadoTriagem } from "@/lib/triagem";
+import type { KitPecas, NivelBusca, PecaKit, ResultadoTriagem, Solucao } from "@/lib/triagem";
 
 /**
  * TRIAGEM GUIADA (27/11/2026) — feita para quem não é técnico conseguir triar e aprender:
@@ -46,6 +46,7 @@ type Recomendacao = {
   percentual: number;
   nivel: NivelBusca | null;
   semTroca: boolean;
+  soConsumo: boolean; // só item de consumo (ex.: fita adesiva da tampa) resolveu
   porResposta: boolean; // a resposta de uma pergunta mudou a peça
   soTipo: boolean; // só sabemos o tipo de peça (sem código deste modelo)
   ids: string[];
@@ -69,18 +70,18 @@ function confiancaDe(n: number) {
 
 /** Peça principal + alternativas, levando em conta as respostas das perguntas. */
 function recomendar(r: ResultadoTriagem, favorecidos: string[]): { principal: Recomendacao | null; alternativas: Recomendacao[] } {
-  const codigoDoTipo = (tipo: string) => r.pecas.find((p) => p.tipo === tipo && p.codigo)?.codigo ?? "";
-  const deKit = (k: KitPecas, porResposta = false): Recomendacao => ({
-    pecas: k.pecas.map((p) => ({ codigo: p.codigo || codigoDoTipo(p.tipo), nome: p.nome, tipo: p.tipo, descricao: p.descricao })),
-    acompanham: k.acompanham,
-    os: k.os,
-    base: r.kitBase,
-    percentual: k.percentual,
-    nivel: r.kitNivel,
-    semTroca: k.pecas.length === 0,
+  const deSolucao = (s: Solucao, porResposta = false): Recomendacao => ({
+    pecas: s.pecas.map((p) => ({ codigo: p.codigo, nome: p.nome, tipo: p.tipo, descricao: p.descricao })),
+    acompanham: s.acompanham,
+    os: s.os,
+    base: s.base,
+    percentual: s.percentual,
+    nivel: s.nivel,
+    semTroca: s.pecas.length === 0,
+    soConsumo: s.soConsumo,
     porResposta,
-    soTipo: k.porTipo && k.pecas.every((p) => !codigoDoTipo(p.tipo)),
-    ids: k.ids,
+    soTipo: false,
+    ids: s.ids,
   });
   const dePeca = (p: ResultadoTriagem["pecas"][number], porResposta = false): Recomendacao => ({
     pecas: [{ codigo: p.codigo, nome: p.nome, tipo: p.tipo, descricao: p.descricao }],
@@ -90,34 +91,51 @@ function recomendar(r: ResultadoTriagem, favorecidos: string[]): { principal: Re
     percentual: p.percentual,
     nivel: p.origem === "defeito-modelo" ? "modelo" : p.origem === "defeito-familia" ? "familia" : r.nivelTipo,
     semTroca: false,
+    soConsumo: false,
     porResposta,
     soTipo: false,
     ids: p.ids,
   });
+  // sem base do modelo/família: só dá para indicar o TIPO de peça mais trocado (série/categoria)
+  const deKitTipo = (k: KitPecas): Recomendacao => ({
+    pecas: k.pecas.map((p) => ({ codigo: r.pecas.find((x) => x.tipo === p.tipo && x.codigo)?.codigo ?? "", nome: p.nome, tipo: p.tipo, descricao: p.descricao })),
+    acompanham: [],
+    os: k.os,
+    base: r.kitBase,
+    percentual: k.percentual,
+    nivel: r.kitNivel,
+    semTroca: k.pecas.length === 0,
+    soConsumo: false,
+    porResposta: false,
+    soTipo: true,
+    ids: k.ids,
+  });
 
-  const kits = r.kits ?? [];
-  const candidatos: Recomendacao[] = [...kits.map((k) => deKit(k)), ...r.pecas.map((p) => dePeca(p))];
+  const solucoes = r.solucoes ?? [];
+  const candidatos: Recomendacao[] = solucoes.length
+    ? solucoes.map((s) => deSolucao(s))
+    : [...(r.kits ?? []).map(deKitTipo), ...r.pecas.filter((p) => p.origem !== "tipo-provavel").map((p) => dePeca(p))];
   if (!candidatos.length && r.tipos.length) {
     const t = r.tipos[0];
-    candidatos.push({ pecas: [{ codigo: "", nome: t.tipo, tipo: t.tipo, descricao: "" }], acompanham: [], os: t.os, base: r.baseTipo, percentual: t.percentual, nivel: r.nivelTipo, semTroca: false, porResposta: false, soTipo: true, ids: [] });
+    candidatos.push({ pecas: [{ codigo: r.pecas.find((x) => x.tipo === t.tipo)?.codigo ?? "", nome: t.tipo, tipo: t.tipo, descricao: "" }], acompanham: [], os: t.os, base: r.baseTipo, percentual: t.percentual, nivel: r.nivelTipo, semTroca: false, soConsumo: false, porResposta: false, soTipo: true, ids: [] });
   }
 
   let principal: Recomendacao | null = candidatos[0] ?? null;
   for (const g of favorecidos) {
-    const k = kits.find((x) => x.pecas.some((p) => p.tipo === g));
-    if (k) { principal = deKit(k, k !== kits[0]); break; }
+    const i = candidatos.findIndex((x) => x.pecas.some((p) => p.tipo === g));
+    if (i >= 0) { principal = { ...candidatos[i], porResposta: i > 0 }; break; }
     const p = r.pecas.find((x) => x.tipo === g);
     if (p) { principal = dePeca(p, true); break; }
   }
   const chave = (x: Recomendacao) => x.pecas.map((p) => p.codigo || p.tipo).sort().join("|");
+  const naPrincipal = new Set((principal?.pecas ?? []).map((p) => p.codigo).filter(Boolean));
   const vistos = new Set(principal ? [chave(principal)] : []);
   const alternativas: Recomendacao[] = [];
   for (const c of candidatos) {
     if (alternativas.length >= 2) break;
     const k = chave(c);
-    if (vistos.has(k) || c.semTroca) continue;
-    // não repete peça que já está na principal
-    if (principal && c.pecas.length === 1 && principal.pecas.some((p) => p.codigo && p.codigo === c.pecas[0].codigo)) continue;
+    if (vistos.has(k) || c.semTroca || c.soConsumo) continue;
+    if (c.pecas.every((p) => p.codigo && naPrincipal.has(p.codigo))) continue;
     vistos.add(k);
     alternativas.push(c);
   }
@@ -849,9 +867,11 @@ function CartaoPrincipal({ r, copiar, copiado }: { r: Recomendacao; copiar: (t: 
   const nivelTxt = r.nivel ? NIVEL_TXT[r.nivel] : "";
   const frase = r.semTroca
     ? `Em ${num(r.os)} de ${num(r.base)} OS parecidas ${nivelTxt}, o conserto foi feito sem troca de peça (ajuste, limpeza ou atualização).`
-    : r.porResposta
+    : r.soConsumo
+      ? `Em ${num(r.os)} de ${num(r.base)} OS parecidas ${nivelTxt}, o conserto foi feito só com ${r.pecas.length > 1 ? "estes itens" : "este item"}, sem trocar peça principal.`
+      : r.porResposta
       ? `Pela sua resposta, a peça mais provável mudou. ${num(r.os)} OS parecidas ${nivelTxt} foram resolvidas com ${r.pecas.length > 1 ? "estas peças" : "esta peça"}.`
-      : `Em ${num(r.os)} de ${num(r.base)} OS parecidas ${nivelTxt}, trocar ${r.pecas.length > 1 ? "estas peças juntas" : "esta peça"} resolveu.`;
+      : `Em ${num(r.os)} de ${num(r.base)} OS parecidas ${nivelTxt}, ${r.pecas.length > 1 ? "estas peças foram trocadas (juntas)" : "esta peça foi trocada"} no conserto.`;
 
   return (
     <div
@@ -877,9 +897,16 @@ function CartaoPrincipal({ r, copiar, copiado }: { r: Recomendacao; copiar: (t: 
           <div className="min-w-0">
             <p className="text-[26px] font-extrabold leading-tight tracking-tight" style={{ color: "var(--ink)" }}>{nome}</p>
             {!r.semTroca && (
-              <p className="text-[13px]" style={{ color: "var(--muted)" }} title={r.pecas.map((p) => p.descricao).join(" · ")}>
+              <>
+              <p className="text-[13px]" style={{ color: "var(--muted)" }}>
                 {r.pecas.map((p) => p.tipo).filter((t, i, a) => a.indexOf(t) === i).join(" · ")}
               </p>
+              {r.pecas.some((p) => p.descricao) && (
+                <p className="fonte-mono text-[11.5px] mt-0.5" style={{ color: "var(--muted)" }} title="Descrição da peça no GSPN">
+                  GSPN: {r.pecas.map((p) => p.descricao).filter(Boolean).join(" · ")}
+                </p>
+              )}
+              </>
             )}
           </div>
         </div>

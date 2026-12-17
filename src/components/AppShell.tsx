@@ -3,19 +3,21 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ClipboardCheck, Database, Home, LogOut, Menu, ShieldCheck, SlidersHorizontal, Tags, UserPlus, Users, X, ChevronDown } from "lucide-react";
+import { ClipboardCheck, Database, Home, LogOut, Menu, PackageSearch, ShieldCheck, SlidersHorizontal, Tags, UserPlus, Users, X, ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { Perfil } from "@/lib/usuarios";
+import { podeConsultarPecas, type Perfil } from "@/lib/usuarios";
 import Avatar from "@/components/Avatar";
 import BotaoTema from "@/components/BotaoTema";
 import ColorPickerSistema from "@/components/ColorPickerSistema";
 import InactivityGuard from "@/components/InactivityGuard";
 
-type ItemMenu = { href: string; label: string; icone: typeof Home; cor: string; emBreve?: boolean };
+type ItemMenu = { href: string; label: string; icone: typeof Home; cor: string; emBreve?: boolean; ver?: (p: Perfil) => boolean };
 
 const ITENS_PRINCIPAIS: ItemMenu[] = [
   { href: "/dashboard", label: "Início", icone: Home, cor: "#93C5FD" },
   { href: "/triagem", label: "Triagem", icone: ClipboardCheck, cor: "#6EE7B7" },
+  // 17/12/2026: gerentes das operações
+  { href: "/pecas", label: "Consulta de Peças", icone: PackageSearch, cor: "#FDBA74", ver: podeConsultarPecas },
 ];
 
 type GrupoMenu = { id: string; label: string; icone: typeof Home; cor: string; itens: ItemMenu[] };
@@ -129,7 +131,7 @@ export default function AppShell({
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 space-y-1">
-          {ITENS_PRINCIPAIS.map((item) => (
+          {ITENS_PRINCIPAIS.filter((item) => !item.ver || item.ver(perfil)).map((item) => (
             <LinkMenu key={item.href} item={item} />
           ))}
 

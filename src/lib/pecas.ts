@@ -150,7 +150,7 @@ const REGRAS: Regra[] = [
 
   // ---------- TVs e monitores (DTV / MON) ----------
   [/OPEN CELL-DECORATION/, "Moldura Decorativa da Tela", G.carcaca],
-  [/OPEN CELL/, "Painel da Tela (Open Cell)", G.tela],
+  [/OPEN CELL/, "Open Cell (Painel da Tela)", G.tela],
   [/T-?CON\b|TCON|\bT CON\b/, "Placa T-Con (Controle da Imagem)", G.tcon],
   [/PRODUCT LCD|^LCD-|^LCD\b|A\/S LCD|LCD-PANEL|DP CY CODE|FOR SED|\bLCM\b/, "Painel da Tela (Módulo LCD)", G.tela],
   // painéis identificados só pelo modelo e fabricante: "Y24 50DU7000 CSOT(T9) IPS", "60AU7000 SDP"

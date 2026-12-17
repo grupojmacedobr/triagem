@@ -53,6 +53,8 @@ export async function POST(request: Request) {
       // aprendizado: OS que estavam em "Outros" ganham a categoria que o sistema já conhece
       const { data } = await admin.rpc("aplicar_categorias", { p_prefixo: null });
       reclassificadas = Number(data) || 0;
+      // Consulta de Peças (SQL 10): refaz a base peça x modelo (sem o SQL 10, só ignora)
+      await admin.rpc("atualizar_pecas_modelos").then(() => null, () => null);
     }
     const { error } = await admin
       .from("gspn_importacoes")
